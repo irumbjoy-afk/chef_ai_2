@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chef AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0f0f0f;
+  --surface:   #161616;
+  --surface2:  #1e1e1e;
+  --border:    #272727;
+  --border2:   #333;
+  --green:     #22c55e;
+  --green-dim: #16a34a;
+  --green-glow:#22c55e18;
+  --text:      #e8e8e8;
+  --text-dim:  #999;
+  --text-muted:#555;
+  --user-bg:   #1a1a1a;
+  --radius:    14px;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow: hidden;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  max-width: 760px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+  z-index: 10;
+}
+.header-left { display: flex; align-items: center; gap: 10px; }
+.logo {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--green);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; flex-shrink: 0;
+}
+.header-title { font-size: 15px; font-weight: 600; color: var(--text); }
+.header-sub   { font-size: 11px; color: var(--text-muted); font-family: 'Geist Mono', monospace; margin-top: 1px; }
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2.5s infinite;
+  flex-shrink: 0;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+.new-chat-btn {
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text-dim);
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all .15s;
+  display: flex; align-items: center; gap: 5px;
+}
+.new-chat-btn:hover { border-color: var(--green); color: var(--green); background: var(--green-glow); }
+
+.chat-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  scroll-behavior: smooth;
+}
+.chat-scroll::-webkit-scrollbar { width: 4px; }
+.chat-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+.chat-scroll::-webkit-scrollbar-track { background: transparent; }
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  text-align: center;
+  padding: 40px 20px;
+  gap: 16px;
+  min-height: 300px;
+}
+.welcome-icon {
+  width: 56px; height: 56px; border-radius: 16px;
+  background: linear-gradient(135deg, var(--green), var(--green-dim));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  box-shadow: 0 0 32px var(--green-glow);
+}
+.welcome h1 { font-size: 22px; font-weight: 600; color: var(--text); }
+.welcome p  { font-size: 14px; color: var(--text-dim); max-width: 360px; line-height: 1.6; }
+
+.chips {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+}
+.chip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 8px 16px;
+  font-size: 13px; color: var(--text-dim);
+  cursor: pointer; transition: all .15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.chip:hover { border-color: var(--green); color: var(--text); background: var(--green-glow); }
+
+.msg-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 24px;
+  animation: fadeUp .25s ease;
+}
+@keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+.msg-row { display: flex; gap: 12px; align-items: flex-start; }
+.msg-row.user { flex-direction: row-reverse; }
+
+.avatar {
+  width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; margin-top: 2px;
+}
+.avatar.bot  { background: var(--green); }
+.avatar.user { background: var(--surface2); border: 1px solid var(--border2); font-size: 12px; }
+
+.msg-body { max-width: 86%; display: flex; flex-direction: column; gap: 3px; }
+.msg-row.user .msg-body { align-items: flex-end; }
+
+.msg-name { font-size: 11px; color: var(--text-muted); font-family: 'Geist Mono', monospace; padding: 0 2px; }
+
+.bubble {
+  padding: 11px 15px;
+  border-radius: 14px;
+  font-size: 14px; line-height: 1.65;
+}
+.bubble.bot {
+  background: transparent;
+  color: var(--text);
+  padding-left: 2px;
+  border-radius: 0;
+}
+.bubble.user {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-bottom-right-radius: 4px;
+  color: var(--text);
+}
+
+.info-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.card-label {
+  font-size: 10px; font-weight: 600; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--green);
+  font-family: 'Geist Mono', monospace;
+  margin-bottom: 10px;
+}
+.ing-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 7px 0; border-bottom: 1px solid var(--border);
+  gap: 8px;
+}
+.ing-row:last-child { border-bottom: none; }
+.ing-name   { color: var(--text); flex: 1; }
+.ing-amount { color: var(--text-muted); font-family: 'Geist Mono', monospace; font-size: 12px; white-space: nowrap; }
+.tag {
+  border-radius: 20px; padding: 2px 9px; font-size: 11px;
+  font-family: 'Geist Mono', monospace; white-space: nowrap;
+}
+.tag-have    { background: #0d2010; color: #4ade80; border: 1px solid #4ade8033; }
+.tag-missing { background: #1f0d0d; color: #f87171; border: 1px solid #f8717133; }
+
+.step-row {
+  display: flex; gap: 10px; padding: 7px 0;
+  border-bottom: 1px solid var(--border); line-height: 1.55; color: #ccc;
+}
+.step-row:last-child { border-bottom: none; }
+.step-num {
+  min-width: 22px; height: 22px; border-radius: 50%;
+  background: var(--surface2); border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--green); font-family: 'Geist Mono', monospace;
+  flex-shrink: 0; margin-top: 1px;
+}
+.tip-row { display: flex; gap: 8px; padding: 5px 0; color: var(--text-dim); font-size: 13px; }
+.tip-dot { color: var(--green); flex-shrink: 0; margin-top: 1px; }
+
+.order-item {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.order-item:last-child { border-bottom: none; }
+.order-name { font-weight: 500; color: var(--text); margin-bottom: 6px; font-size: 14px; }
+.store-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.store-link {
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 4px 12px;
+  font-size: 12px; color: #60a5fa; font-family: 'Geist Mono', monospace;
+  text-decoration: none; transition: all .15s; white-space: nowrap;
+}
+.store-link:hover { border-color: var(--green); color: var(--green); background: var(--green-glow); }
+
+.action-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.action-btn {
+  padding: 9px 18px; border-radius: 10px; font-size: 13px;
+  font-family: 'Instrument Sans', sans-serif; font-weight: 500;
+  cursor: pointer; transition: all .15s; border: 1px solid var(--border2);
+  background: var(--surface2); color: var(--text);
+}
+.action-btn:hover { border-color: var(--green); color: var(--green); background: var(--green-glow); }
+.action-btn.primary {
+  background: var(--green); color: #000; border-color: var(--green);
+}
+.action-btn.primary:hover { background: var(--green-dim); }
+
+.typing { display: flex; gap: 5px; align-items: center; padding: 4px 2px; }
+.typing span {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green); animation: blink 1.1s infinite;
+}
+.typing span:nth-child(2) { animation-delay: .18s; }
+.typing span:nth-child(3) { animation-delay: .36s; }
+@keyframes blink { 0%,100%{opacity:.2} 50%{opacity:1} }
+
+.input-bar {
+  flex-shrink: 0;
+  padding: 12px 20px 20px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+}
+.input-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 8px 10px 8px 14px;
+  transition: border-color .15s;
+}
+.input-wrap:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-glow);
+}
+
+textarea#userInput {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: none;
+  max-height: 160px;
+  min-height: 24px;
+  height: 24px;
+  overflow-y: auto;
+  padding: 3px 0;
+}
+textarea#userInput::placeholder { color: var(--text-muted); }
+textarea#userInput::-webkit-scrollbar { width: 3px; }
+textarea#userInput::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.input-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; padding-bottom: 2px; }
+
+.icon-btn {
+  width: 34px; height: 34px; border-radius: 9px;
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s; flex-shrink: 0;
+  background: var(--surface2);
+  color: var(--text-dim);
+}
+.icon-btn:hover { background: var(--border2); color: var(--text); }
+.icon-btn.mic-active {
+  background: var(--green);
+  color: #000;
+  animation: mic-pulse .6s infinite alternate;
+}
+@keyframes mic-pulse { from{box-shadow:0 0 0 0 #22c55e44} to{box-shadow:0 0 0 8px #22c55e00} }
+
+.send-btn {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: var(--green); border: none;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all .15s; flex-shrink: 0; color: #000;
+}
+.send-btn:hover { background: var(--green-dim); transform: scale(1.04); }
+.send-btn:disabled { background: var(--surface2); color: var(--text-muted); cursor: default; transform: none; }
+
+svg { display: block; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">🍳</div>
+      <div>
+        <div class="header-title">Chef AI</div>
+        <div class="header-sub">llama-3.3-70b · whisper · groq</div>
+      </div>
+      <div class="status-dot"></div>
+    </div>
+    <button class="new-chat-btn" onclick="newChat()">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      New chat
+    </button>
+  </div>
+
+  <div class="chat-scroll" id="chatScroll">
+    <div class="welcome" id="welcome">
+      <div class="welcome-icon">🍳</div>
+      <h1>What are we cooking?</h1>
+      <p>Tell me a dish — I'll get the full recipe, list every ingredient, and find buy links for anything you're missing.</p>
+      <div class="chips">
+        <div class="chip" onclick="sendChip('Butter Chicken')">🍛 Butter Chicken</div>
+        <div class="chip" onclick="sendChip('Carbonara')">🍝 Carbonara</div>
+        <div class="chip" onclick="sendChip('Avocado Toast')">🥑 Avocado Toast</div>
+        <div class="chip" onclick="sendChip('Pancakes')">🥞 Pancakes</div>
+        <div class="chip" onclick="sendChip('Biryani')">🍚 Biryani</div>
+        <div class="chip" onclick="sendChip('Dosa')">🫓 Dosa</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-bar">
+    <div class="input-wrap">
+      <textarea id="userInput" placeholder="Name a dish or ask anything…" rows="1"
+        onInput="autoResize(this)" onKeydown="handleKey(event)"></textarea>
+      <div class="input-actions">
+        <button class="icon-btn" id="micBtn" title="Voice input" onclick="toggleMic()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="12" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="8"  y1="22" x2="16" y2="22"/>
+          </svg>
+        </button>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled title="Send">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="19" x2="12" y2="5"/>
+            <polyline points="5 12 12 5 19 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+// No API key here: requests go to our own server (/api/chat), which adds the
+// key from the GROQ_API_KEY environment variable on Render.
+const API_URL   = '/api/chat';
+const BIG_MODEL = 'llama-3.3-70b-versatile';
+const FAST_MODEL= 'llama-3.1-8b-instant';
+
+let stage         = 'start';
+let currentDish   = null;
+let currentRecipe = null;
+let haveList      = [];
+let missingList   = [];
+let chatHistory   = [];
+let isListening   = false;
+let recognition   = null;
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function autoResize(el) {
+  el.style.height = '24px';
+  el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+  document.getElementById('sendBtn').disabled = !el.value.trim();
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function scrollBottom() {
+  const s = document.getElementById('chatScroll');
+  setTimeout(() => s.scrollTo({ top: s.scrollHeight, behavior: 'smooth' }), 50);
+}
+
+function hideWelcome() {
+  const w = document.getElementById('welcome');
+  if (w) w.remove();
+}
+
+// ── Message rendering ─────────────────────────────────────────────────────────
+function addMsg(role, html, id) {
+  hideWelcome();
+  const scroll = document.getElementById('chatScroll');
+  const group  = document.createElement('div');
+  group.className = 'msg-group';
+  if (id) group.id = id;
+
+  const avatarHTML = role === 'bot'
+    ? '<div class="avatar bot">🍳</div>'
+    : '<div class="avatar user">S</div>';
+  const name = role === 'bot' ? 'Chef AI' : 'You';
+
+  group.innerHTML = `
+    <div class="msg-row ${role}">
+      ${avatarHTML}
+      <div class="msg-body">
+        <div class="msg-name">${name}</div>
+        <div class="bubble ${role}">${html}</div>
+      </div>
+    </div>`;
+  scroll.appendChild(group);
+  scrollBottom();
+  return group;
+}
+
+function showTyping() {
+  return addMsg('bot', '<div class="typing"><span></span><span></span><span></span></div>', 'typing-indicator');
+}
+function removeTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+// ── API call (via our server proxy) ───────────────────────────────────────────
+async function groqChat(model, system, userMsg, history = []) {
+  const messages = [{ role: 'system', content: system }, ...history, { role: 'user', content: userMsg }];
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 1200 })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.choices[0].message.content.trim();
+}
+
+function cleanJSON(text) {
+  return text.replace(/```json|```/g, '').trim();
+}
+
+// ── Agents ────────────────────────────────────────────────────────────────────
+async function recipeAgent(dish) {
+  const system = `You are an expert chef. Respond ONLY with valid JSON, no markdown:
+{"dish":"name","description":"one sentence","servings":"e.g. 2-3","prep_time":"e.g. 15 mins","cook_time":"e.g. 30 mins",
+"ingredients":[{"name":"exact name","amount":"e.g. 200g"}],
+"steps":["step 1","step 2"],
+"tips":["tip 1"]}
+6-10 ingredients, 5-7 steps, 2-3 tips.`;
+  const raw = await groqChat(BIG_MODEL, system, `Recipe for: ${dish}`);
+  return JSON.parse(cleanJSON(raw));
+}
+
+async function ingredientAgent(recipeIngs, userMsg) {
+  const ingList = recipeIngs.map(i => `- ${i.name} (${i.amount})`).join('\n');
+  const system = `You are a kitchen assistant. Required ingredients (use EXACTLY these names):
+${ingList}
+
+Classify each one. Respond ONLY with valid JSON, no markdown:
+{"have":["exact name"],"missing":["exact name"],"agent_reply":"short friendly message"}
+RULES: use exact names from list. Every ingredient in have OR missing. If user says they have everything, all go in have.`;
+  const raw = await groqChat(FAST_MODEL, system, userMsg);
+  return JSON.parse(cleanJSON(raw));
+}
+
+async function chatAgent(userMsg) {
+  const system = `You are Chef AI, a warm kitchen assistant.${currentDish ? ` User is cooking: ${currentDish}.` : ''} Answer cooking questions concisely (3-5 sentences). Be helpful and encouraging.`;
+  return await groqChat(BIG_MODEL, system, userMsg, chatHistory.slice(-6));
+}
+
+// ── Store links ───────────────────────────────────────────────────────────────
+function storeLinks(name) {
+  const clean = name.replace(/\(.*?\)/g, '').trim();
+  const q  = encodeURIComponent(clean);
+  const qp = clean.replace(/\s+/g, '+');
+  const qd = clean.replace(/\s+/g, '-').toLowerCase();
+  return [
+    { store: 'Blinkit',      url: `https://blinkit.com/s/?q=${qp}`,                    note: '10-min delivery' },
+    { store: 'BigBasket',    url: `https://www.bigbasket.com/ps/?q=${qp}&nc=as`,        note: 'Scheduled' },
+    { store: 'Amazon Fresh', url: `https://www.amazon.in/s?k=${qp}&i=grocery`,          note: 'Same/next day' },
+    { store: 'Zepto',        url: `https://www.zeptonow.com/search?query=${q}`,         note: '10-min delivery' },
+    { store: 'JioMart',      url: `https://www.jiomart.com/search/${qd}`,               note: 'Scheduled' },
+  ];
+}
+
+// ── Card builders ─────────────────────────────────────────────────────────────
+function buildIngredientCard(ings, haveArr = [], missingArr = []) {
+  const haveL    = haveArr.map(h => h.toLowerCase());
+  const missingL = missingArr.map(m => m.toLowerCase());
+
+  const rows = ings.map(i => {
+    const n = i.name.toLowerCase();
+    let tag = '';
+    if (haveL.some(h => h.includes(n.split(' ')[0]) || n.includes(h.split(' ')[0])))
+      tag = '<span class="tag tag-have">✓ have</span>';
+    else if (missingL.some(m => m.includes(n.split(' ')[0]) || n.includes(m.split(' ')[0])))
+      tag = '<span class="tag tag-missing">✕ missing</span>';
+    return `<div class="ing-row">
+      <span class="ing-name">${i.name}</span>
+      <span style="display:flex;gap:8px;align-items:center">
+        <span class="ing-amount">${i.amount}</span>${tag}
+      </span>
+    </div>`;
+  }).join('');
+  return `<div class="info-card"><div class="card-label">Ingredients</div>${rows}</div>`;
+}
+
+function buildStepsCard(steps) {
+  const rows = steps.map((s, i) =>
+    `<div class="step-row"><div class="step-num">${i+1}</div><span>${s}</span></div>`
+  ).join('');
+  return `<div class="info-card" style="margin-top:10px"><div class="card-label">Steps</div>${rows}</div>`;
+}
+
+function buildTipsCard(tips) {
+  if (!tips || !tips.length) return '';
+  const rows = tips.map(t => `<div class="tip-row"><span class="tip-dot">💡</span><span>${t}</span></div>`).join('');
+  return `<div class="info-card" style="margin-top:10px"><div class="card-label">Chef Tips</div>${rows}</div>`;
+}
+
+function buildOrderCard(missingIngs) {
+  const items = missingIngs.map(ing => {
+    const links = storeLinks(ing.name).map(l =>
+      `<a class="store-link" href="${l.url}" target="_blank" rel="noopener">${l.store}</a>`
+    ).join('');
+    return `<div class="order-item">
+      <div class="order-name">${ing.name} <span style="color:var(--text-muted);font-size:12px;font-family:'Geist Mono',monospace">${ing.amount || ''}</span></div>
+      <div class="store-links">${links}</div>
+    </div>`;
+  }).join('');
+  return `<div class="info-card" style="margin-top:10px"><div class="card-label">Where to buy</div>${items}</div>`;
+}
+
+// ── Flow ──────────────────────────────────────────────────────────────────────
+function sendChip(dish) {
+  addMsg('user', dish);
+  fetchRecipe(dish);
+}
+
+function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text  = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  input.style.height = '24px';
+  document.getElementById('sendBtn').disabled = true;
+  addMsg('user', text);
+  processInput(text);
+}
+
+function processInput(text) {
+  if (stage === 'start')                 { fetchRecipe(text); return; }
+  if (stage === 'awaiting_ingredients')  { checkIngredients(text); return; }
+  if (stage === 'order_prompt')          { handleOrderPrompt(text); return; }
+  if (stage === 'chat')                  { sendChat(text); return; }
+}
+
+async function fetchRecipe(dish) {
+  currentDish = dish;
+  stage = 'fetching';
+  showTyping();
+  try {
+    const recipe = await recipeAgent(dish);
+    currentRecipe = recipe;
+    removeTyping();
+    const html = `<strong>${recipe.dish}</strong> — ${recipe.description}<br>
+<span style="color:var(--text-muted);font-size:13px;font-family:'Geist Mono',monospace">
+  ⏱ Prep ${recipe.prep_time} &nbsp;·&nbsp; Cook ${recipe.cook_time} &nbsp;·&nbsp; Serves ${recipe.servings}
+</span>
+${buildIngredientCard(recipe.ingredients)}
+${buildStepsCard(recipe.steps)}
+${buildTipsCard(recipe.tips)}
+<br>Which ingredients are you <strong>missing</strong>? Tell me (or say <em>"I have everything"</em>).`;
+    addMsg('bot', html);
+    stage = 'awaiting_ingredients';
+  } catch(e) {
+    removeTyping();
+    addMsg('bot', `Hmm, something went wrong: ${e.message}. Try again?`);
+    stage = 'start';
+  }
+}
+
+async function checkIngredients(userMsg) {
+  showTyping();
+  try {
+    const result = await ingredientAgent(currentRecipe.ingredients, userMsg);
+    haveList    = result.have    || [];
+    missingList = result.missing || [];
+    removeTyping();
+
+    const ingCard = buildIngredientCard(currentRecipe.ingredients, haveList, missingList);
+
+    if (!missingList.length) {
+      addMsg('bot', `${result.agent_reply} You have everything — let's cook! 🔥${ingCard}`);
+      stage = 'chat';
+    } else {
+      const missingStr = missingList.map(m => `<strong>${m}</strong>`).join(', ');
+      const html = `${result.agent_reply}<br><br>Missing: ${missingStr}${ingCard}
+<div class="action-row">
+  <button class="action-btn primary" onclick="findLinks()">🛒 Find buy links</button>
+  <button class="action-btn" onclick="skipOrder()">Skip, let's cook</button>
+</div>`;
+      addMsg('bot', html);
+      stage = 'order_prompt';
+    }
+  } catch(e) {
+    removeTyping();
+    addMsg('bot', `Error parsing ingredients: ${e.message}. Please try again.`);
+  }
+}
+
+function handleOrderPrompt(text) {
+  const t = text.toLowerCase();
+  if (t.includes('yes') || t.includes('order') || t.includes('find') || t.includes('buy'))
+    findLinks();
+  else if (t.includes('skip') || t.includes('no') || t.includes('cook'))
+    skipOrder();
+  else
+    addMsg('bot', 'Say <em>"find buy links"</em> to order missing ingredients, or <em>"skip"</em> to start cooking.');
+}
+
+function findLinks() {
+  const missingIngs = currentRecipe.ingredients.filter(i => {
+    const n = i.name.toLowerCase();
+    return missingList.some(m => {
+      const ml = m.toLowerCase();
+      return ml.includes(n.split(' ')[0]) || n.includes(ml.split(' ')[0]);
+    });
+  });
+  const ings = missingIngs.length
+    ? missingIngs
+    : missingList.map(m => ({ name: m, amount: '' }));
+
+  addMsg('user', '🛒 Find buy links');
+  const orderCard = buildOrderCard(ings);
+  addMsg('bot', `Here are buy links for all <strong>${ings.length}</strong> missing ingredient${ings.length>1?'s':''} 🛒${orderCard}<br>Anything else? Ask me about substitutions, timing, or technique!`);
+  stage = 'chat';
+}
+
+function skipOrder() {
+  addMsg('user', 'Skip, let\'s cook');
+  addMsg('bot', 'Got it! Follow the recipe steps above. Happy cooking 👨‍🍳 — ask me anything!');
+  stage = 'chat';
+}
+
+async function sendChat(text) {
+  chatHistory.push({ role: 'user', content: text });
+  showTyping();
+  try {
+    const reply = await chatAgent(text);
+    removeTyping();
+    addMsg('bot', reply);
+    chatHistory.push({ role: 'assistant', content: reply });
+  } catch(e) {
+    removeTyping();
+    addMsg('bot', `Error: ${e.message}`);
+  }
+}
+
+function newChat() {
+  stage = 'start'; currentDish = null; currentRecipe = null;
+  haveList = []; missingList = []; chatHistory = [];
+  const scroll = document.getElementById('chatScroll');
+  scroll.innerHTML = `<div class="welcome" id="welcome">
+    <div class="welcome-icon">🍳</div>
+    <h1>What are we cooking?</h1>
+    <p>Tell me a dish — I'll get the full recipe, list every ingredient, and find buy links for anything you're missing.</p>
+    <div class="chips">
+      <div class="chip" onclick="sendChip('Butter Chicken')">🍛 Butter Chicken</div>
+      <div class="chip" onclick="sendChip('Carbonara')">🍝 Carbonara</div>
+      <div class="chip" onclick="sendChip('Avocado Toast')">🥑 Avocado Toast</div>
+      <div class="chip" onclick="sendChip('Pancakes')">🥞 Pancakes</div>
+      <div class="chip" onclick="sendChip('Biryani')">🍚 Biryani</div>
+      <div class="chip" onclick="sendChip('Dosa')">🫓 Dosa</div>
+    </div>
+  </div>`;
+}
+
+// ── Voice input (Web Speech API) ──────────────────────────────────────────────
+function toggleMic() {
+  if (isListening) { stopMic(); return; }
+  startMic();
+}
+
+function startMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('Voice input not supported in this browser. Try Chrome.'); return; }
+  recognition = new SR();
+  recognition.lang = 'en-IN';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+
+  recognition.onstart = () => {
+    isListening = true;
+    document.getElementById('micBtn').classList.add('mic-active');
+    document.getElementById('userInput').placeholder = 'Listening…';
+  };
+  recognition.onresult = (e) => {
+    const transcript = Array.from(e.results).map(r => r[0].transcript).join('');
+    document.getElementById('userInput').value = transcript;
+    document.getElementById('sendBtn').disabled = !transcript.trim();
+    autoResize(document.getElementById('userInput'));
+  };
+  recognition.onend = () => {
+    stopMic();
+    const val = document.getElementById('userInput').value.trim();
+    if (val) sendMessage();
+  };
+  recognition.onerror = () => stopMic();
+  recognition.start();
+}
+
+function stopMic() {
+  isListening = false;
+  document.getElementById('micBtn').classList.remove('mic-active');
+  document.getElementById('userInput').placeholder = 'Name a dish or ask anything…';
+  if (recognition) { recognition.stop(); recognition = null; }
+}
+</script>
+</body>
+</html>
